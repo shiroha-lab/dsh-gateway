@@ -1,14 +1,23 @@
 # dsh-gateway
 
 > 把 **WorkBuddy / CodeBuddy 订阅额度**变成本机的 OpenAI / Anthropic 兼容 API，外加一个 Windows 桌面控制台。
+>
+> **Turn your WorkBuddy / CodeBuddy subscription into a local OpenAI- and Anthropic-compatible API** —
+> plus a zero-build Windows desktop console for multi-account routing, daily check-in and usage dashboards.
 
 ![license](https://img.shields.io/badge/license-MIT-blue)
 ![platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4)
 ![python](https://img.shields.io/badge/python-3.12%2B-3776AB)
 
-底座是开源项目 [codebuddy2api](https://github.com/maiphucgiang/codebuddy2api)（MIT，© 墨菊，v1.5.4）。
+**中文**　底座是开源项目 [codebuddy2api](https://github.com/maiphucgiang/codebuddy2api)（MIT，© 墨菊，v1.5.4）。
 本仓库是在它之上的一层补丁：**桌面控制台 + 号池运维 + 客户端指纹规避 + 一份踩坑档案**。
 上游负责协议转换和账号调度，这里负责「让它在你机器上真的能长期跑」。
+
+**English**　Built on top of [codebuddy2api](https://github.com/maiphucgiang/codebuddy2api) (MIT, v1.5.4).
+This repo is the layer that makes it survive on a real Windows machine: a zero-dependency desktop console,
+multi-account pool operations (pinned consumption source, circuit breaking, one-click daily check-in),
+a system-prompt wrapper that defeats upstream client-fingerprint detection (`400 code 11128`),
+and a 2,000-line incident log. Python 3.12+, no Docker, no Node, binds to `127.0.0.1` only.
 
 ## 它解决什么
 
