@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+env/
+ENV/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# Local runtime artifacts and logs
+*.log
+.DS_Store
+Thumbs.db
+
+# Untracked local implementation plans
+/docs/plans/
+
+# Private credentials and secrets
+*.token
+*.key
+secrets.*
+.env
+.env.*
+!.env.example
+
+
+# Managed credentials and private databases
+auth/
+*.info
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+# Runtime logs may contain sensitive request data
+converter.log*
+
+# IDE
+.idea/
+
+# One-click update staging directory
+/.update/

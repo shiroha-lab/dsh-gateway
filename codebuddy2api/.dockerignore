@@ -1,0 +1,16 @@
+# Only runtime files enter the build context; never send credentials or logs.
+**
+!Dockerfile
+!.dockerignore
+!requirements.txt
+!VERSION
+!converter.py
+!app/*.py
+!app/adapters/*.py
+!web/package.json
+!web/pnpm-lock.yaml
+!web/index.html
+!web/tsconfig.json
+!web/vite.config.ts
+!web/src/**
+!web/.gitignore

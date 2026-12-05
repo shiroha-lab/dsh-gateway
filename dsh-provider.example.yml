@@ -1,0 +1,47 @@
+# 参考：dsh 里配好 provider 之后，cordis.patch.yml 应该长这样
+#
+# 重要：不要手写这段去覆盖文件。
+#   - dsh 的 API key 是通过 credentials.set 写进 .credentials.yaml 的（write-only），
+#     cordis.patch.yml 只存 apiKeyEnv 这个“引用名”，不存密钥本身。
+#   - 所以正确顺序是：在 dsh UI 里 Settings → Models → Add model provider 建一次，
+#     让 UI 自己写文件，再用下面这段对照它写对没有。
+#
+# 现有的 profiles\desktop\cordis.patch.yml 是一个顶层数组，已经有两项
+# （computer-use-cua-driver-native、plugin-market）。新增的这项是数组里的第三个元素。
+
+[
+  { id: computer-use-cua-driver-native, disabled: false },
+  {
+      id: plugin-market,
+      name: "@deepseek-ai/dsh-plugin-market",
+      config:
+        {
+          indexes: [ https://cdn.jsdelivr.net/gh/realguan/dsh-plugin-market@dist/dsh-index.json ]
+        }
+    },
+  # ↓↓↓ 下面这段是 UI 应该写出来的样子，字段名逐个核对 ↓↓↓
+  {
+      id: llm-pi-ai,
+      config:
+        {
+          providers:
+            {
+              wb:
+                {
+                  api: openai-completions,
+                  baseURL: "http://127.0.0.1:8787/v1",
+                  apiKeyEnv: CODEBUDDY2API_KEY,
+                  models: [ { id: "<MODEL_ID>" } ]
+                }
+            }
+        }
+    }
+]
+
+# 字段说明（已在本机的 app.asar 里核实过命名）：
+#   api       协议标识符，固定写 openai-completions
+#             另外两个可选值：openai-responses / anthropic-messages
+#   baseURL   OpenAI Chat Completions 走 http://127.0.0.1:8787/v1
+#             Anthropic Messages 走 http://127.0.0.1:8787（末尾不带 /v1）
+#   apiKeyEnv 环境变量名（引用），真实密钥在 .credentials.yaml 里
+#   models[].id 必须是网关 GET /v1/models 返回的对外 ID，逐字一致

@@ -1,0 +1,28 @@
+# 统一按 LF 存，避免 Windows/macOS 协作者互相改行尾
+* text=auto eol=lf
+
+# Windows 脚本必须 CRLF，否则 PowerShell / cmd 可能报解析错误
+*.ps1 text eol=crlf
+*.psm1 text eol=crlf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.vbs text eol=crlf
+
+# 代码与文档走 LF
+*.py text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.json text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.js text eol=lf
+
+# 二进制
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.gif binary
+*.sqlite3 binary
+*.zip binary

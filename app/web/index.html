@@ -1,0 +1,1346 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WorkBuddy 网关控制台</title>
+<style>
+  :root {
+    --bg: #0d0f13;
+    --panel: #15181e;
+    --panel-2: #1b1f27;
+    --panel-3: #222731;
+    --line: rgba(255,255,255,.08);
+    --line-2: rgba(255,255,255,.14);
+    --text: #e9eaed;
+    --muted: #969ca7;
+    --dim: #6b727d;
+    --accent: #3ddc97;
+    --accent-dim: rgba(61,220,151,.14);
+    --blue: #5b8dff;
+    --warn: #f0b429;
+    --danger: #ff6b6b;
+    --radius: 12px;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f5f6f7;
+      --panel: #ffffff;
+      --panel-2: #f4f5f7;
+      --panel-3: #eceef1;
+      --line: rgba(0,0,0,.08);
+      --line-2: rgba(0,0,0,.15);
+      --text: #1b1d21;
+      --muted: #5f6672;
+      --dim: #8b929c;
+      --accent: #0e9f6e;
+      --accent-dim: rgba(14,159,110,.10);
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 400 13.5px/1.55 -apple-system, "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    padding: 22px 26px 40px;
+  }
+  .wrap { max-width: 1160px; margin: 0 auto; }
+  .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+
+  header { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 10px; margin-right: auto; }
+  .logo {
+    width: 30px; height: 30px; border-radius: 9px; background: var(--accent-dim);
+    display: grid; place-items: center; color: var(--accent);
+  }
+  .brand h1 { font-size: 15px; font-weight: 500; letter-spacing: .2px; }
+  .brand p { font-size: 11.5px; color: var(--dim); margin-top: 1px; }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 5px 11px; border-radius: 999px;
+    background: var(--panel); border: .5px solid var(--line);
+    font-size: 12px; color: var(--muted); cursor: pointer;
+    transition: border-color .15s, background .15s, transform .1s;
+  }
+  .pill:hover { border-color: var(--line-2); background: var(--panel-2); }
+  .pill:active { transform: scale(.97); }
+  .pill.cta {
+    border-color: var(--accent); background: var(--accent-dim); color: var(--accent);
+  }
+  .pill.cta:hover { background: var(--accent); color: #06231a; }
+  .pill.cta:hover .dot { background: #06231a; }
+  @media (prefers-color-scheme: light) { .pill.cta:hover { color: #fff; } .pill.cta:hover .dot { background: #fff; } }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); }
+  .dot.on { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
+  .dot.warn { background: var(--warn); }
+
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+  .card {
+    background: var(--panel); border: .5px solid var(--line);
+    border-radius: var(--radius); padding: 14px 16px;
+  }
+  .card .k { font-size: 11.5px; color: var(--dim); margin-bottom: 6px; }
+  .card .v { font-size: 22px; font-weight: 500; letter-spacing: -.4px; }
+  .card .v small { font-size: 12px; color: var(--muted); font-weight: 400; margin-left: 3px; }
+  .card .sub { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+
+  .bar {
+    background: var(--panel); border: .5px solid var(--line);
+    border-radius: var(--radius); padding: 8px; display: flex; gap: 8px;
+    align-items: center; flex-wrap: wrap; margin-bottom: 14px;
+  }
+  .seg { display: flex; background: var(--panel-2); border-radius: 8px; padding: 2px; }
+  .seg button {
+    border: 0; background: transparent; color: var(--muted); font: inherit;
+    font-size: 12px; padding: 5px 12px; border-radius: 6px; cursor: pointer;
+  }
+  .seg button.on { background: var(--panel-3); color: var(--text); }
+  .spacer { margin-left: auto; }
+
+  button.act {
+    border: .5px solid var(--line-2); background: var(--panel-2); color: var(--text);
+    font: inherit; font-size: 12.5px; padding: 7px 14px; border-radius: 8px;
+    cursor: pointer; transition: background .15s, border-color .15s, opacity .15s;
+  }
+  button.act:hover { background: var(--panel-3); }
+  button.act:disabled { opacity: .5; cursor: default; background: var(--panel-2); border-color: var(--line); color: var(--dim); }
+  button.act.primary {
+    background: var(--accent); border-color: transparent; color: #06231a; font-weight: 500;
+  }
+  button.act.primary:hover { filter: brightness(1.08); }
+  button.act.primary:disabled { background: var(--panel-3); color: var(--dim); filter: none; }
+  @media (prefers-color-scheme: light) { button.act.primary { color: #fff; } }
+
+  .section {
+    background: var(--panel); border: .5px solid var(--line);
+    border-radius: var(--radius); overflow: hidden;
+  }
+  .section-head {
+    display: flex; align-items: center; gap: 10px;
+    padding: 13px 16px; border-bottom: .5px solid var(--line);
+  }
+  .section-head h2 { font-size: 13px; font-weight: 500; }
+  .section-head .hint { font-size: 11.5px; color: var(--dim); }
+
+  .usage-chart { padding: 16px; display: flex; align-items: flex-end; gap: 3px; height: 88px; }
+  .usage-chart .barcol { flex: 1; background: var(--accent); border-radius: 3px 3px 0 0; min-height: 2px; opacity: .75; }
+  .usage-chart .barcol:hover { opacity: 1; }
+
+  .grid-head, .row {
+    display: grid;
+    grid-template-columns: 24px 186px 82px 116px 106px 1fr 72px 18px;
+    gap: 10px; align-items: center; padding: 7px 16px;
+  }
+  .grid-head {
+    font-size: 11.5px; color: var(--dim);
+    border-bottom: .5px solid var(--line); padding-top: 9px; padding-bottom: 9px;
+    position: sticky; top: 0; background: var(--panel); z-index: 2;
+  }
+  .rows { max-height: 420px; overflow-y: auto; }
+  .row { border-bottom: .5px solid var(--line); }
+  .row:last-child { border-bottom: 0; }
+  .row:hover { background: var(--panel-2); }
+  .row.isnew { background: rgba(91,141,255,.05); }
+  .row.isnew:hover { background: rgba(91,141,255,.09); }
+  .row.off { opacity: .45; }
+  .row .mid { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row input[type=checkbox] { width: 14px; height: 14px; accent-color: var(--accent); cursor: pointer; }
+  /* 已配置的模型是"勾上并锁定"。不用 disabled：浏览器会把 disabled 的勾渲染成灰色，
+     深色主题下几乎看不见，容易被误读成"一个都没勾"，以为保存会清空配置。 */
+  .row input[type=checkbox][data-locked] { pointer-events: none; cursor: default; }
+  .row input[type=checkbox]:disabled { cursor: default; opacity: .9; }
+  .row input[type=checkbox]:checked { accent-color: var(--accent); }
+  .tag {
+    display: inline-block; font-size: 10px; padding: 1px 6px; border-radius: 4px;
+    background: rgba(91,141,255,.16); color: var(--blue); margin-left: 6px; vertical-align: 1px;
+  }
+
+  .row input[type=number] {
+    width: 100%; background: var(--panel-2); border: .5px solid var(--line);
+    color: var(--text); font: inherit; font-size: 12px;
+    padding: 5px 8px; border-radius: 7px; outline: none;
+  }
+  .row input[type=number]::placeholder { color: var(--dim); opacity: .8; font-size: 11.5px; }
+  .row input[type=number]:focus { border-color: var(--accent); }
+  .row input::-webkit-outer-spin-button, .row input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  .chips { display: flex; gap: 5px; flex-wrap: wrap; }
+  .chip {
+    font-size: 11px; padding: 3px 9px; border-radius: 999px; cursor: pointer;
+    border: .5px solid var(--line); background: transparent; color: var(--dim);
+    font-family: inherit; transition: all .12s;
+  }
+  .chip:hover { border-color: var(--line-2); color: var(--muted); }
+  .chip.on { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+  .none { font-size: 11.5px; color: var(--dim); }
+
+  .flag { width: 6px; height: 6px; border-radius: 50%; background: transparent; }
+  .flag.need { background: var(--warn); }
+
+  /* 拥挤度：上游 /v2/chat/busy 的读数，跟模型目录无关，取不到就是「未知」。
+     配色只表达“要不要避开”，不追求和官方客户端一模一样。 */
+  .busy {
+    font-size: 10.5px; padding: 2px 7px; border-radius: 999px; white-space: nowrap;
+    border: .5px solid var(--line); color: var(--dim); background: transparent;
+  }
+  .busy.idle       { color: var(--accent); border-color: rgba(61,220,151,.42); background: rgba(61,220,151,.10); }
+  .busy.normal     { color: var(--muted); border-color: var(--line-2); background: transparent; }
+  .busy.busy       { color: var(--warn);  border-color: rgba(240,180,80,.45); background: rgba(240,180,80,.12); }
+  .busy.congested  { color: var(--danger); border-color: rgba(255,107,107,.48); background: rgba(255,107,107,.13); }
+  .busy.unavailable{ color: var(--danger); border-color: rgba(255,107,107,.30); background: rgba(255,107,107,.07); }
+  .busy-cell { display: flex; align-items: center; }
+  /* 积分倍率：免费绿、低价蓝、偏贵红、未声明灰。小字是档位/官方促销标签。 */
+  .rate {
+    display: inline-flex; align-items: baseline; gap: 4px;
+    font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap;
+    padding: 2px 7px; border-radius: 5px;
+    background: var(--panel-3); color: var(--muted);
+  }
+  .rate small { font-size: 9.5px; font-weight: 400; opacity: .85; }
+  .rate.free { background: rgba(63,185,128,.14); color: var(--accent); }
+  .rate.cheap { background: rgba(91,141,255,.14); color: var(--blue); }
+  .rate.pricey { background: rgba(255,107,107,.12); color: var(--danger); }
+  .rate.unknown { opacity: .7; }
+
+  .notice {
+    display: flex; gap: 14px; align-items: center;
+    padding: 11px 14px; border-radius: 10px; font-size: 12.5px;
+    background: var(--panel-2); border: .5px solid var(--line); color: var(--muted);
+    margin-bottom: 14px;
+  }
+  .notice > .txt { flex: 1; }
+  .notice b { color: var(--text); font-weight: 500; }
+  .notice.warn { border-color: rgba(240,180,41,.35); background: rgba(240,180,41,.07); }
+
+  .mask {
+    position: fixed; inset: 0; background: rgba(0,0,0,.55);
+    display: none; place-items: center; z-index: 50;
+  }
+  .mask.show { display: grid; }
+  .modal {
+    background: var(--panel); border: .5px solid var(--line-2); border-radius: 14px;
+    padding: 20px; width: 420px; max-width: 90vw;
+  }
+  .modal h3 { font-size: 14px; font-weight: 500; margin-bottom: 8px; }
+  .modal p { font-size: 12.5px; color: var(--muted); line-height: 1.65; }
+  .modal .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; }
+
+  #toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(14px);
+    background: var(--panel-3); border: .5px solid var(--line-2); color: var(--text);
+    padding: 9px 16px; border-radius: 9px; font-size: 12.5px; opacity: 0;
+    pointer-events: none; transition: all .22s; z-index: 60; max-width: 80vw;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #toast.err { border-color: rgba(255,107,107,.5); color: var(--danger); }
+  /* 一键领取的结果是逐号多行，单行样式会把它挤成一坨看不清。 */
+  #toast.multi {
+    white-space: pre-line; text-align: left; line-height: 1.65;
+    padding: 11px 16px; max-width: min(560px, 88vw);
+  }
+
+  .skeleton { color: var(--dim); font-size: 12.5px; padding: 22px 16px; text-align: center; }
+
+  /* 账号池 */
+  .sel {
+    background: var(--panel-2); border: .5px solid var(--line-2); color: var(--text);
+    padding: 5px 9px; border-radius: 8px; font-size: 12px; cursor: pointer;
+    font-family: inherit; outline: none;
+  }
+  .sel:hover { border-color: var(--muted); }
+  /* 账号一栏一个、上下排：每行信息都成组出现，字段多了也不会互相挤。 */
+  .acct-list { display: flex; flex-direction: column; gap: 10px; }
+  .acct {
+    background: var(--panel-2); border: .5px solid var(--line); border-radius: var(--radius);
+    padding: 13px 15px; display: grid; gap: 10px;
+    grid-template-columns: minmax(190px, 1.15fr) minmax(340px, 2.4fr) auto;
+    grid-template-areas:
+      "id    stats  credits"
+      "id    meta   ops";
+    align-items: center;
+    transition: border-color .15s, opacity .15s;
+  }
+  .acct:hover { border-color: var(--line-2); }
+  .acct.off { opacity: .48; }
+  .acct.add {
+    border-style: dashed; display: flex; align-items: center; justify-content: center;
+    color: var(--dim); font-size: 12.5px; cursor: pointer; min-height: 76px;
+    background: transparent;
+  }
+  .acct.add:hover { border-color: var(--accent); color: var(--accent); }
+  .acct-top { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; grid-area: stats; }
+  .badge {
+    font-size: 10.5px; padding: 2px 7px; border-radius: 5px; letter-spacing: .2px;
+    background: var(--panel-3); color: var(--muted); white-space: nowrap;
+  }
+  .badge.intl { background: rgba(91,141,255,.16); color: var(--blue); }
+  .badge.on { background: var(--accent-dim); color: var(--accent); }
+  .badge.src { background: var(--accent-dim); color: var(--accent); box-shadow: inset 0 0 0 .5px var(--accent); }
+  .acct.src { border-color: var(--accent); }
+  .acct-credits { grid-area: credits; text-align: right; font-size: 19px; font-weight: 500;
+                  font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .acct-credits small { font-size: 10.5px; color: var(--dim); margin-left: 2px; font-weight: 400; }
+  /* 额度真实为 0 时说清「已用完」，别让一个孤零零的 0 看着像读数出错。 */
+  .acct-zero { display: block; font-size: 10.5px; font-weight: 400; color: var(--danger); }
+  /* 昵称是主标识，UUID 折成副行，认人靠前者、排查靠后者。 */
+  .acct-id { grid-area: id; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .acct-title {
+    font-size: 14px; font-weight: 500; color: var(--fg);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .acct-name { font-size: 11px; color: var(--dim); font-family: ui-monospace, Consolas, monospace;
+               overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .acct-facts { grid-area: meta; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  .acct-meta { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+  .acct-meta b { color: var(--fg); font-weight: 500; font-variant-numeric: tabular-nums; }
+  /* 模型冷却是上游临时限流，用警示色一眼能认出来，但别做成刺眼的红。 */
+  .acct-cd-on { color: var(--danger); }
+  .acct-cd-on b { color: var(--danger); }
+  .acct-cd-clear { padding: 1px 6px; font-size: 10.5px; margin-left: 2px; vertical-align: baseline; }
+  .acct-ops { grid-area: ops; display: flex; gap: 6px; justify-content: flex-end; }
+  .acct-ops .act { padding: 4px 11px; font-size: 11.5px; white-space: nowrap; }
+  .act.danger { color: var(--danger); }
+  .act.danger:hover { border-color: rgba(255,107,107,.5); }
+  @media (max-width: 900px) {
+    .acct {
+      grid-template-columns: 1fr auto;
+      grid-template-areas:
+        "id      credits"
+        "stats   stats"
+        "meta    meta"
+        "ops     ops";
+      align-items: start;
+    }
+    .acct-ops { justify-content: flex-start; }
+  }
+
+  ::-webkit-scrollbar { width: 9px; }
+  ::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="logo">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12h4l3-8 4 16 3-8h4"/>
+        </svg>
+      </div>
+      <div>
+        <h1>WorkBuddy 网关控制台</h1>
+        <p id="endpoint">127.0.0.1:8787</p>
+      </div>
+    </div>
+    <button class="pill" id="pill-gw"><span class="dot"></span><span>网关</span></button>
+    <button class="pill" id="pill-dsh"><span class="dot"></span><span>dsh</span></button>
+    <button class="pill" id="pill-auto"><span class="dot"></span><span>自启</span></button>
+  </header>
+
+  <div class="cards">
+    <div class="card">
+      <div class="k">剩余积分</div>
+      <div class="v" id="credits">—</div>
+      <div class="sub" id="credits-sub">约 ¥0.00</div>
+    </div>
+    <div class="card">
+      <div class="k">本期已用</div>
+      <div class="v" id="used">—</div>
+      <div class="sub">积分</div>
+    </div>
+    <div class="card">
+      <div class="k">请求数</div>
+      <div class="v" id="reqs">—</div>
+      <div class="sub" id="reqs-sub">成功率 —</div>
+    </div>
+    <div class="card">
+      <div class="k">合计 Token</div>
+      <div class="v" id="tokens">—</div>
+      <div class="sub" id="tokens-sub">—</div>
+    </div>
+  </div>
+
+  <div class="bar">
+    <div class="seg" id="seg-days">
+      <button data-days="1" class="on">今天</button>
+      <button data-days="7">近 7 天</button>
+      <button data-days="30">近 30 天</button>
+    </div>
+    <span class="hint mono" id="chart-note" style="font-size:11.5px;color:var(--dim)"></span>
+    <div class="spacer"></div>
+    <button class="act" id="btn-refresh">刷新</button>
+  </div>
+
+  <div id="banner"></div>
+
+  <div class="section" style="margin-bottom:14px">
+    <div class="section-head">
+      <h2>用量走势</h2>
+      <span class="hint" id="usage-hint"></span>
+    </div>
+    <div class="usage-chart" id="chart"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <h2>账号池</h2>
+      <span class="hint" id="accounts-hint"></span>
+      <div class="spacer"></div>
+      <select id="sel-site" class="sel">
+        <option value="cn">国内 CodeBuddy</option>
+        <option value="intl">国际 WorkBuddy</option>
+        <option value="intl-codebuddy">国际 CodeBuddy</option>
+      </select>
+      <button class="act" id="btn-refresh-credits" title="让网关重新去上游对账一次，余额数字会比后台自动探测更快反映">刷新额度</button>
+      <button class="act" id="btn-checkin" title="逐个账号领取今天的 100 积分，已领过的会自动跳过">一键领取今日积分</button>
+      <button class="act primary" id="btn-add-account">添加账号</button>
+    </div>
+    <div class="acct-list" id="acct-list"><div class="skeleton">读取中…</div></div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <h2>模型配置</h2>
+      <span class="hint mono" id="models-hint"></span>
+      <div class="spacer"></div>
+      <button class="act" id="btn-fill">按上游填充</button>
+      <button class="act primary" id="btn-save" disabled>写入 dsh 配置</button>
+    </div>
+    <div class="grid-head">
+      <div></div><div>模型</div><div title="上游模型目录声明的积分倍率：数字越低越省；x0 免费；「未声明」不等于免费">积分倍率</div><div>上下文窗口</div><div>输出上限</div><div>思考档位</div><div>拥挤度</div><div></div>
+    </div>
+    <div class="rows" id="rows"><div class="skeleton">读取中…</div></div>
+  </div>
+
+</div>
+
+<div class="mask" id="mask">
+  <div class="modal">
+    <h3 id="modal-title"></h3>
+    <p id="modal-text"></p>
+    <div class="actions">
+      <button class="act" id="modal-cancel">取消</button>
+      <button class="act primary" id="modal-ok">继续</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const state = { days: 1, models: [], dirty: false, levels: [], gatewayUp: null, upstreamMissing: false, auth: null, version: null };
+let disconnected = false;
+let retryTimer = null;
+
+function markOffline() {
+  if (!disconnected) {
+    disconnected = true;
+    $('#banner').innerHTML = `<div class="notice warn">
+      <div class="txt"><b>连不上控制台服务。</b>如果刚启动，等服务起来会自动接上；如果一直这样，双击桌面图标重新打开一次。</div>
+    </div>`;
+    $('#reqs').textContent = '—';
+    $('#tokens').textContent = '—';
+    $('#chart').innerHTML = '<div class="skeleton">等待连接…</div>';
+  }
+  if (!retryTimer) scheduleRetry();
+}
+
+function scheduleRetry() {
+  retryTimer = setTimeout(async () => {
+    retryTimer = null;
+    try {
+      const r = await fetch('/api/status', { cache: 'no-store' });
+      if (r.ok) {
+        disconnected = false;
+        await refreshAll();
+        toast('已重新连上控制台');
+        return;
+      }
+    } catch (e) { /* 还没起来，下一轮再试 */ }
+    scheduleRetry();
+  }, 2000);
+}
+
+function toast(msg, isErr) {
+  const t = $('#toast');
+  // 多行提示（比如逐个账号的领取结果）要保留换行，并多留一会儿看完。
+  const lines = String(msg).split('\n');
+  t.textContent = msg;
+  t.className = 'show' + (isErr ? ' err' : '') + (lines.length > 1 ? ' multi' : '');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => { t.className = ''; },
+    lines.length > 1 ? 1200 + lines.length * 1500 : 3200);
+}
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  const ct = r.headers.get('content-type') || '';
+  if (!ct.includes('json')) throw new Error('响应不是 JSON');
+  return r.json();
+}
+
+function fmt(n) {
+  if (n === null || n === undefined) return '—';
+  return Number(n).toLocaleString('zh-CN');
+}
+function compact(n) {
+  if (!n) return '0';
+  if (n >= 1e6) return (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M';
+  if (n >= 1e4) return (n / 1e3).toFixed(0) + 'K';
+  return String(n);
+}
+
+async function loadStatus() {
+  try {
+    const s = await api('/api/status');
+    if (s.version) {
+      if (!state.version) {
+        state.version = s.version;
+      } else if (s.version !== state.version) {
+        location.reload();
+        return null;
+      }
+    }
+    const gw = $('#pill-gw');
+    gw.querySelector('.dot').className = 'dot' + (s.gateway.up ? ' on' : ' warn');
+    gw.querySelector('span:last-child').textContent = s.gateway.up ? '网关运行中' : '启动网关';
+    gw.classList.toggle('cta', !s.gateway.up);
+    gw.title = s.gateway.up ? '点击停止网关' : '点击启动网关';
+    $('#endpoint').textContent = s.gateway.baseUrl.replace('http://', '');
+
+    const dsh = $('#pill-dsh');
+    dsh.querySelector('.dot').className = 'dot' + (s.dsh.running ? ' warn' : '');
+    dsh.querySelector('span:last-child').textContent = s.dsh.running ? 'dsh 运行中' : 'dsh 未运行';
+    dsh.title = s.dsh.running ? 'dsh 正在运行，写入配置前要先退出' : 'dsh 没开';
+
+    const au = $('#pill-auto');
+    au.querySelector('.dot').className = 'dot' + (s.autostart ? ' on' : '');
+    au.querySelector('span:last-child').textContent = s.autostart ? '开机自启' : '设开机自启';
+    au.classList.toggle('cta', !s.autostart);
+    au.title = s.autostart ? '点击关闭开机自启' : '点击设置开机自启';
+
+    if (s.billing) {
+      $('#credits').innerHTML = fmt(s.billing.remaining.toFixed(2)) + '<small>分</small>';
+      $('#credits-sub').textContent = '约 ¥' + s.billing.cny.toFixed(2);
+      $('#used').innerHTML = fmt(s.billing.used.toFixed(2)) + '<small>分</small>';
+    } else {
+      $('#credits').textContent = '—';
+      $('#credits-sub').textContent = s.gateway.up ? '读取失败' : '网关没开';
+    }
+    state.gatewayUp = s.gateway.up;
+    state.auth = s.auth || null;
+    disconnected = false;
+    renderBanner();
+    return s;
+  } catch (e) {
+    markOffline();
+    return null;
+  }
+}
+
+function renderBanner() {
+  if (disconnected) return;
+  const box = $('#banner');
+  if (state.gatewayUp === false) {
+    box.innerHTML = `<div class="notice warn">
+      <div class="txt"><b>网关没有运行。</b>dsh 现在没有模型通道，上游能力也读不到。点右边启动它。</div>
+      <button class="act primary" id="banner-start">启动网关</button>
+    </div>`;
+    const btn = $('#banner-start');
+    if (btn) btn.onclick = () => toggleGateway('start', btn);
+  } else if (state.auth && !state.auth.loggedIn) {
+    box.innerHTML = `<div class="notice warn">
+      <div class="txt"><b>网关在跑，但还没有登录凭证。</b>所以模型列表是空的，dsh 那边一个模型也用不了。扫一次码就好，凭证长期有效。</div>
+      <button class="act primary" id="banner-login">扫码登录</button>
+    </div>`;
+    const lb = $('#banner-login');
+    if (lb) lb.onclick = () => doLogin(lb);
+  } else if (state.gatewayUp && state.upstreamMissing) {
+    box.innerHTML = `<div class="notice warn">
+      <div class="txt"><b>网关在跑，但读不到模型目录。</b>可能是账号凭证失效了，去面板看一下。</div>
+    </div>`;
+  } else {
+    box.innerHTML = '';
+  }
+}
+
+async function doLogin(btn) {
+  btn.disabled = true;
+  const label = btn.textContent;
+  btn.textContent = '正在打开…';
+  try {
+    const r = await api('/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    if (!r.ok) {
+      toast(r.error || '打开扫码窗口失败', true);
+      return;
+    }
+    toast(r.message || '扫码窗口已打开');
+    if (r.already) { await refreshAll(); return; }
+    // 扫码要几十秒，开个轮询：凭证一到位就自动刷新
+    let n = 0;
+    const timer = setInterval(async () => {
+      n++;
+      let s = null;
+      try { s = await api('/api/status'); } catch (e) { }
+      if (s && s.auth && s.auth.loggedIn) {
+        clearInterval(timer);
+        await refreshAll();
+        toast('登录成功，凭证已就位');
+      } else if (n >= 40) {
+        clearInterval(timer);
+        refreshAll();
+      }
+    }, 3000);
+  } catch (e) {
+    toast('打开扫码窗口失败：' + e.message, true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = label;
+  }
+}
+
+async function loadUsage() {
+  try {
+    const u = await api('/api/usage?days=' + state.days);
+    if (u.error) {
+      $('#reqs').textContent = '—';
+      $('#tokens').textContent = '—';
+      $('#chart').innerHTML = '<div class="skeleton">' + u.error + '</div>';
+      return;
+    }
+    const s = (u.dashboard && u.dashboard.summary) || {};
+    const total = Number(s.requests || 0);
+    $('#reqs').textContent = total ? fmt(total) : '0';
+    $('#reqs-sub').textContent = total
+      ? `成功率 ${Math.round((Number(s.success || 0) / total) * 100)}% · ${fmt(s.error || 0)} 失败`
+      : '还没有请求';
+    $('#tokens').textContent = compact(Number(s.total_tokens || 0));
+    $('#tokens-sub').textContent = `入 ${compact(s.input_tokens || 0)} / 出 ${compact(s.output_tokens || 0)}`;
+
+    if (u.billing) {
+      $('#credits').innerHTML = fmt(u.billing.remaining.toFixed(2)) + '<small>分</small>';
+      $('#credits-sub').textContent = '约 ¥' + u.billing.cny.toFixed(2);
+      $('#used').innerHTML = fmt(u.billing.used.toFixed(2)) + '<small>分</small>';
+    }
+
+    drawChart(u.dashboard);
+  } catch (e) {
+    markOffline();
+  }
+}
+
+function drawChart(dash) {
+  const box = $('#chart');
+  const series = (dash && (dash.series || dash.timeline || dash.buckets)) || [];
+  let values = [];
+  if (Array.isArray(series) && series.length) {
+    values = series.map((p) => Number(p.requests ?? p.count ?? p.total ?? 0));
+  } else {
+    const s = (dash && dash.summary) || {};
+    const t = Number(s.requests || 0);
+    values = t ? [t] : [];
+  }
+  if (!values.length || values.every((v) => !v)) {
+    box.innerHTML = '<div class="skeleton" style="width:100%">这段时间没有请求</div>';
+    $('#usage-hint').textContent = '';
+    return;
+  }
+  const max = Math.max(...values);
+  box.innerHTML = values.map((v) => {
+    const h = Math.max(2, Math.round((v / max) * 64));
+    return `<div class="barcol" style="height:${h}px" title="${v} 次"></div>`;
+  }).join('');
+  $('#usage-hint').textContent = `峰值 ${max} 次 · ${values.length} 个时间段`;
+}
+
+function effortChips(model) {
+  const up = model.upstream || {};
+  const supported = up.efforts || [];
+  if (!supported.length) {
+    return '<span class="none">上游未声明</span>';
+  }
+  return '<div class="chips">' + supported.map((lv) =>
+    `<button class="chip${model.efforts.includes(lv) ? ' on' : ''}" data-id="${model.id}" data-lv="${lv}">${lv}</button>`
+  ).join('') + '</div>';
+}
+
+// 拥挤度等级的中文名。busyTag 用它渲染每个模型的标签，刷新提示用它汇总，
+// 两处共用一张表，避免同一个等级在页面上出现两种叫法。
+const BUSY_NAME = {
+  idle: '空闲',
+  normal: '正常',
+  busy: '轻微拥堵',
+  congested: '极度拥堵',
+  unavailable: '不可用',
+  unknown: '未知',
+};
+
+function busyTag(model) {
+  // 上游 /v2/chat/busy 的读数。网关读不到时会填 unknown，这时不该假装模型空闲。
+  const lv = model.busy || 'unknown';
+  const label = model.busyLabel || BUSY_NAME[lv] || '未知';
+  const hint = {
+    idle: '上游此刻空闲，适合现在用',
+    normal: '上游负载正常',
+    busy: '上游偏忙，可能会慢一点',
+    congested: '上游极度拥堵，很可能排队或超时',
+    unavailable: '上游当前不可用',
+    unknown: '读不到拥挤度（网关没取到/模型未上报）',
+  }[lv] || '';
+  return `<span class="busy ${lv}" title="${hint}">${label}</span>`;
+}
+
+function rateTag(model) {
+  // 倍率 = 这一轮扣多少积分。上游给的是 float；null / undefined 是「没声明」，
+  // 绝不能当成 0 倍率——auto、生图、embedding 都是这一类。
+  const raw = model.credits;
+  const badges = model.badges || [];
+  // 官方促销标签形如 badge:限时免费:#FF0000，取中间那段文案原样显示。
+  const promo = badges.length ? String(badges[0]).split(':')[1] : '';
+  if (raw === null || raw === undefined || raw === '') {
+    return `<span class="rate unknown" title="上游没有声明倍率（如 auto 会按任务浮动）。不等于免费，照常按上游实际回执扣积分">未声明</span>`;
+  }
+  const rate = Number(raw);
+  if (!Number.isFinite(rate)) {
+    return `<span class="rate unknown" title="倍率格式无法解析，按上游实际回执为准">未知</span>`;
+  }
+  if (rate === 0) {
+    const hint = promo
+      ? `官方标记「${promo}」：0 倍率，不扣积分。促销有截止日期，到期可能恢复原价`
+      : '0 倍率，不扣积分。账号余额归零后仍可用';
+    return `<span class="rate free" title="${hint}">免费${promo ? `<small>${promo}</small>` : ''}</span>`;
+  }
+  const cheap = rate <= 0.1 ? ' cheap' : rate >= 1 ? ' pricey' : '';
+  const tier = rate <= 0.1 ? '低价' : rate >= 1 ? '偏贵' : '';
+  const hint = `每轮按 x${rate} 倍率扣积分，数字越低越省${promo ? `；官方标记「${promo}」（促销期可能另算）` : ''}。倍率是上游促销数据，会变动`;
+  // 官方促销标签不只免费模型有（如 glm-5.2 的「夜间折扣」），各档都要带出来。
+  const small = promo || tier ? `<small>${promo || tier}</small>` : '';
+  return `<span class="rate${cheap}" title="${hint}">x${rate}${small}</span>`;
+}
+
+function renderModels(payload) {
+  const rows = $('#rows');
+  const all = payload.models || [];
+  // 图像 / 视频 / embedding / reranker 不进列表：dsh 只有对话界面，选了也报错。
+  // 配置里如果还留着这类模型，保存时后端会顺手清掉（api_sync 的 dropped）。
+  const hidden = all.filter((m) => m.chat === false).length;
+  state.models = all.filter((m) => m.chat !== false)
+    .map((m) => ({ ...m, checked: m.inConfig }));
+  state.levels = payload.levels || [];
+  if (!state.models.length) {
+    rows.innerHTML = '<div class="skeleton">没有模型</div>';
+    return;
+  }
+  const newCount = state.models.filter((m) => !m.inConfig).length;
+  const parts = [`${state.models.length} 个对话模型`];
+  if (newCount) parts.push(`其中 ${newCount} 个是新出现的`);
+  if (hidden) parts.push(`已隐藏 ${hidden} 个非对话模型`);
+  parts.push(payload.upstreamAvailable ? '已读上游能力' : '上游能力不可用');
+  // 免费 / 低价模型是最该被看见的省钱信息，直接写进提示行。
+  const freeCount = state.models.filter((m) => m.credits === 0).length;
+  const cheapCount = state.models.filter((m) => typeof m.credits === 'number' && m.credits > 0 && m.credits <= 0.1).length;
+  if (freeCount || cheapCount) {
+    const bits = [];
+    if (freeCount) bits.push(`${freeCount} 个免费`);
+    if (cheapCount) bits.push(`${cheapCount} 个低价 ≤0.1`);
+    parts.push('倍率：' + bits.join('、'));
+  }
+  // 拥堵是当下最该看的信息：直接写在提示行，不用逐行找红色徽章。
+  const bc = payload.busyCounts || {};
+  const hot = (bc.congested || 0) + (bc.busy || 0) + (bc.unavailable || 0);
+  if (hot) {
+    const bits = [];
+    if (bc.congested) bits.push(`${bc.congested} 个极度拥堵`);
+    if (bc.busy) bits.push(`${bc.busy} 个偏忙`);
+    if (bc.unavailable) bits.push(`${bc.unavailable} 个不可用`);
+    parts.push('拥挤度：' + bits.join('、'));
+  } else if (bc.normal || bc.idle) {
+    parts.push('拥挤度：上游宽松');
+  }
+  $('#models-hint').textContent = parts.join(' · ');
+
+  rows.innerHTML = state.models.map((m) => {
+    const up = m.upstream || {};
+    const need = m.checked && !m.contextWindow;
+    const cwHint = up.defCw || up.maxIn || '';
+    const mtHint = up.maxOut || '';
+    const cls = ['row'];
+    if (!m.inConfig) cls.push('isnew');
+    if (!m.checked) cls.push('off');
+    const tag = m.inConfig ? '' : '<span class="tag">新</span>';
+    return `
+      <div class="${cls.join(' ')}" data-id="${m.id}">
+        <div><input type="checkbox" data-f="on" ${m.checked ? 'checked' : ''} ${m.inConfig ? 'data-locked="1" tabindex="-1"' : ''} title="${m.inConfig ? '已在配置里，不能在这里移除；要删就整条移除后保存' : '勾选后写入配置'}"></div>
+        <div class="mid mono" title="${m.id}">${m.id}${tag}</div>
+        <div>${rateTag(m)}</div>
+        <div><input type="number" data-f="cw" value="${m.contextWindow || ''}" placeholder="${cwHint || '未设'}"></div>
+        <div><input type="number" data-f="mt" value="${m.maxTokens || ''}" placeholder="${mtHint || '未设'}"></div>
+        <div>${effortChips(m)}</div>
+        <div class="busy-cell">${busyTag(m)}</div>
+        <div><span class="flag${need ? ' need' : ''}" title="${need ? '勾了但上下文没填' : ''}"></span></div>
+      </div>`;
+  }).join('');
+}
+
+function snapshot() {
+  return state.models.filter((m) => m.checked).map((m) => ({
+    id: m.id,
+    contextWindow: Number(m.contextWindow) || 0,
+    maxTokens: Number(m.maxTokens) || 0,
+    efforts: m.efforts.slice(),
+  }));
+}
+
+async function loadModels() {
+  try {
+    const payload = await api('/api/models');
+    if (payload.error) { toast(payload.error, true); return; }
+    renderModels(payload);
+    state.dirty = false;
+    $('#btn-save').disabled = true;
+    state.upstreamMissing = !payload.upstreamAvailable;
+    renderBanner();
+  } catch (e) {
+    markOffline();
+  }
+}
+
+$('#rows').addEventListener('click', (ev) => {
+  const chip = ev.target.closest('.chip');
+  if (!chip) return;
+  const id = chip.dataset.id;
+  const lv = chip.dataset.lv;
+  const model = state.models.find((m) => m.id === id);
+  if (!model) return;
+  const i = model.efforts.indexOf(lv);
+  if (i >= 0) model.efforts.splice(i, 1);
+  else model.efforts.push(lv);
+  chip.classList.toggle('on');
+  markDirty();
+});
+
+$('#rows').addEventListener('change', (ev) => {
+  const box = ev.target.closest('input[data-f="on"]');
+  if (!box) return;
+  const row = box.closest('.row');
+  const model = state.models.find((m) => m.id === row.dataset.id);
+  if (!model || model.inConfig) return;
+  model.checked = box.checked;
+  row.classList.toggle('off', !box.checked);
+  markDirty();
+});
+
+$('#rows').addEventListener('input', (ev) => {
+  const input = ev.target.closest('input[data-f]');
+  if (!input || input.dataset.f === 'on') return;
+  const id = input.closest('.row').dataset.id;
+  const model = state.models.find((m) => m.id === id);
+  if (!model) return;
+  if (input.dataset.f === 'cw') model.contextWindow = Number(input.value) || 0;
+  if (input.dataset.f === 'mt') model.maxTokens = Number(input.value) || 0;
+  markDirty();
+});
+
+function markDirty() {
+  state.dirty = true;
+  $('#btn-save').disabled = false;
+}
+
+$('#btn-fill').addEventListener('click', () => {
+  let touched = 0;
+  let picked = 0;
+  state.models.forEach((m) => {
+    const up = m.upstream || {};
+    const cw = up.defCw || up.maxIn || 0;
+    if (cw) { m.contextWindow = cw; touched++; }
+    if (up.maxOut) m.maxTokens = up.maxOut;
+    if ((up.efforts || []).length >= 2) m.efforts = up.efforts.slice();
+    else m.efforts = [];
+    if (!m.inConfig && cw) { m.checked = true; picked++; }
+  });
+  if (!touched) {
+    toast('拿不到上游能力，先把网关开起来再点', true);
+    return;
+  }
+  renderModels({ models: state.models, levels: state.levels, upstreamAvailable: true });
+  markDirty();
+  const extra = picked ? `，新出现的 ${picked} 个已勾上` : '';
+  toast(`已按上游声明填充 ${touched} 个模型${extra}`);
+});
+
+$('#btn-save').addEventListener('click', () => submitSync(false));
+
+async function submitSync(force) {
+  $('#btn-save').disabled = true;
+  try {
+    const r = await api('/api/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ models: snapshot(), force }),
+    });
+    if (r.needConfirm) {
+      showModal('dsh 正在运行', '现在写配置会被 dsh 内存里的旧状态覆盖。建议先完全退出 dsh（托盘也要退）再写入。<br><br>强行写入的话，重启 dsh 后需要再核对一次。', '仍然写入', () => {
+        hideModal();
+        submitSync(true);
+      });
+      return;
+    }
+    if (!r.ok) {
+      toast(r.error || '写入失败', true);
+      $('#btn-save').disabled = false;
+      return;
+    }
+    toast(`已写入 ${r.count} 个模型，备份 ${r.backup}`);
+    state.dirty = false;
+    await loadModels();
+  } catch (e) {
+    toast('写入失败：' + e.message, true);
+    $('#btn-save').disabled = false;
+  }
+}
+
+$('#seg-days').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button');
+  if (!b) return;
+  [...ev.currentTarget.children].forEach((x) => x.classList.toggle('on', x === b));
+  state.days = Number(b.dataset.days);
+  loadUsage();
+});
+
+$('#btn-refresh').addEventListener('click', () => {
+  if (state.dirty && !confirm('有未写入的改动，刷新会丢弃，继续？')) return;
+  refreshAll();
+});
+
+$('#pill-gw').addEventListener('click', () => {
+  toggleGateway(state.gatewayUp ? 'stop' : 'start');
+});
+
+async function toggleGateway(action, btn) {
+  if (action === 'stop' && !confirm('停止网关？dsh 会立刻失去模型通道。')) return;
+
+  const gw = $('#pill-gw');
+  const label = action === 'start' ? '正在启动…' : '正在停止…';
+  gw.querySelector('span:last-child').textContent = label;
+  gw.classList.remove('cta');
+  if (btn) { btn.disabled = true; btn.textContent = label; }
+
+  const r = await api('/api/gateway', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action }),
+  });
+
+  if (!r.ok) {
+    toast(r.error || '操作失败', true);
+    loadStatus();
+    return;
+  }
+
+  if (action === 'stop') {
+    toast('网关已停止');
+    refreshAll();
+    return;
+  }
+
+  toast('正在启动网关，第一次启动要几秒…');
+  for (let i = 0; i < 45; i++) {
+    await new Promise((res) => setTimeout(res, 1500));
+    const st = await api('/api/status');
+    if (st.gateway.up) {
+      toast('网关已启动');
+      await refreshAll();
+      return;
+    }
+  }
+  toast('启动超时。到 dsh-gateway 目录手动跑 start.ps1 看报错，或查看 app\\console.log', true);
+  loadStatus();
+}
+
+$('#pill-auto').addEventListener('click', async () => {
+  const s = await api('/api/status');
+  const on = !s.autostart;
+  const r = await api('/api/autostart', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ on }),
+  });
+  if (r.ok) toast(on ? '已开启开机自启' : '已关闭开机自启');
+  else toast('设置失败：' + (r.error || ''), true);
+  loadStatus();
+});
+
+function showModal(title, text, okLabel, onOk) {
+  $('#modal-title').textContent = title;
+  $('#modal-text').innerHTML = text;
+  $('#modal-ok').textContent = okLabel;
+  $('#mask').classList.add('show');
+  $('#modal-ok').onclick = onOk;
+}
+function hideModal() { $('#mask').classList.remove('show'); }
+$('#modal-cancel').addEventListener('click', hideModal);
+$('#mask').addEventListener('click', (e) => { if (e.target.id === 'mask') hideModal(); });
+
+// ---------------------------------------------------------------- 账号池
+
+function fmtExpiry(ts) {
+  if (!ts) return '无到期信息';
+  const d = new Date(ts * 1000);
+  const now = Date.now();
+  const days = Math.floor((d - now) / 86400000);
+  const md = `${d.getMonth() + 1}-${String(d.getDate()).padStart(2, '0')}`;
+  if (days < 0) return `已过期 ${md}`;
+  if (days === 0) return '今天到期';
+  if (days <= 30) return `${days} 天后到期 · ${md}`;
+  return `${md} 到期`;
+}
+
+/** 把秒数写成"多久之后"，冷却剩余时间用它才看得懂。 */
+function fmtWait(sec) {
+  if (!sec || sec <= 0) return '';
+  if (sec < 60) return `${sec} 秒后`;
+  if (sec < 3600) return `${Math.round(sec / 60)} 分钟后`;
+  return `${Math.round(sec / 3600)} 小时后`;
+}
+
+async function loadAccounts() {
+  const box = $('#acct-list');
+  if (!box) return;
+  let r;
+  try {
+    r = await api('/api/accounts');
+  } catch (e) {
+    box.innerHTML = '<div class="skeleton">读不到账号池</div>';
+    return;
+  }
+  if (!r.ok) {
+    box.innerHTML = `<div class="skeleton">${r.error || '读不到账号池'}</div>`;
+    return;
+  }
+  const list = r.accounts || [];
+  state.acctRows = list;
+  // 昵称是网关照上游拿的，UUID 前缀没人认得出是谁，优先显示昵称。
+  const labelOf = (a) => (a.nickname || a.name || '').replace(/\.info$/, '');
+  // 网关 health 是英文枚举（gateway_management.py:58），取值只有这七种：
+  // restricted / auto_disabled / disabled / error / circuit_open / expired / ready。
+  // 非 ready 的才是需要关注的情况，所以统一标红。
+  const HEALTH = {
+    ready: '正常', circuit_open: '冷却中', expired: '登录过期',
+    restricted: '受限', auto_disabled: '自动停用', disabled: '已停用', error: '异常',
+  };
+  const healthLabel = (a) => {
+    const base = HEALTH[a.health] || a.health || '未知';
+    // 冷却中带上剩余时间，否则用户看到"冷却中"也不知道还要等多久。
+    const left = a.cooldownRemaining;
+    return a.health === 'circuit_open' && left ? `${base} ${fmtWait(left)}` : base;
+  };
+  // 固定来源要说出是哪个账号：只显示「固定来源」的话，用户看不出切换到底生效到了谁身上。
+  const pinned = list.find((a) => a.preferred);
+  const pinnedLabel = pinned ? labelOf(pinned) : '';
+  $('#accounts-hint').textContent = list.length
+    ? `${r.enabledCount}/${r.total} 启用 · 合计 ${fmt(r.credits)} 分 · ${pinned ? `固定来源：${pinnedLabel}` : '自动分配（额度先到期先用）'}`
+    : '还没有账号';
+
+  if (!list.length) {
+    box.innerHTML = `<div class="acct add" id="acct-empty">+ 还没有账号，点这里扫码添加</div>`;
+    $('#acct-empty').onclick = () => addAccount($('#btn-add-account'));
+    return;
+  }
+
+  box.innerHTML = list.map((a) => {
+    const intl = a.profile.startsWith('intl');
+    // 后端用 probed 明确区分「还没探过」和「探过了，真的 0 分」。
+    // 以前靠 !a.credits && !a.segments 猜，会把额度用完的账号误判成探额中，
+    // 还触发 settleCredits 一直轮询。0 分就是 0 分，该显示出来。
+    const pending = !a.probed;
+    const zero = a.probed && !a.credits;
+    const creditsHtml = pending
+      ? '<span style="font-size:12px;color:var(--dim);font-weight:400">探额中…</span>'
+      : `${fmt(a.credits)}<small>分</small>${zero ? '<span class="acct-zero">额度已用完</span>' : ''}`;
+    const checkinLabel = a.checkinState === 'success' ? '今日已领'
+      : a.checkinState === 'already' ? '今日已签'
+      : a.checkinState === 'available' ? '可领取'
+      : a.checkinState === 'inactive' ? '活动未开'
+      : a.checkinState === 'not_eligible' ? '无资格' : '未查询';
+    const checkinDim = ['success', 'already'].includes(a.checkinState);
+    // 模型冷却：网关按 (凭证, 模型) 记的 429 / 限制码倒计时，不是额度用完。
+    // 可能同时有多个模型，一行放不下，就把明细塞进 title，鼠标悬停看全。
+    const cds = a.modelCooldowns || [];
+    const cdLabel = cds.length
+      ? (cds.length === 1
+          ? `${cds[0].model} 冷却中·${cds[0].wait}后恢复`
+          : `${cds.length} 个模型冷却中·${cds[0].wait}后恢复`)
+      : '无';
+    const cdTitle = cds.length
+      ? cds.map((c) => `${c.model} → ${c.wait}后恢复`).join('\n')
+          + '\n上游 429 / 模型限制触发，到点自动解除；不是额度用完。'
+      : '当前没有模型被上游限流或封禁';
+    // 有昵称就把 UUID 降级成副行：认人靠昵称，排查靠 UUID。
+    const shortName = (a.name || '').replace(/\.info$/, '');
+    const title = a.nickname || shortName;
+    return `<div class="acct${a.enabled ? '' : ' off'}${a.preferred ? ' src' : ''}" data-id="${a.id}" data-name="${a.name}">
+      <div class="acct-id">
+        <div class="acct-title" title="${a.nickname || shortName}">${title}</div>
+        <div class="acct-name" title="${a.name}">${shortName}</div>
+      </div>
+      <div class="acct-top">
+        <span class="badge ${intl ? 'intl' : ''}">${a.siteLabel}</span>
+        <span class="badge ${a.enabled ? 'on' : ''}">${a.enabled ? '启用' : '已停用'}</span>
+        ${a.preferred ? '<span class="badge src">消耗来源</span>' : ''}
+      </div>
+      <div class="acct-credits">${creditsHtml}</div>
+      <div class="acct-facts">
+        <span class="acct-meta">额度段 <b>${a.segments || 0}</b></span>
+        <span class="acct-meta">最近到期 <b>${fmtExpiry(a.expiresAt)}</b></span>
+        <span class="acct-meta" style="${checkinDim ? 'color:var(--accent)' : ''}" title="${a.checkinMessage || ''}">签到 <b>${checkinLabel}</b></span>
+        <span class="acct-meta">自动签到 <b>${a.autoCheckin ? '开' : '关'}</b></span>
+        ${a.travel && a.travel.state !== 'unknown' ? `<span class="acct-meta" style="${a.travel.bad ? 'color:var(--danger)' : (a.travel.state === 'traveling' || a.travel.state === 'done' ? 'color:var(--accent)' : '')}" title="${a.travel.message || ''}">猫猫 <b>${a.travel.label}</b>${a.travel.state === 'traveling' && a.travel.message ? ` ${a.travel.message}` : ''}</span>` : ''}
+        <span class="acct-meta">健康 <b style="${a.health === 'ready' ? '' : 'color:var(--danger)'}">${healthLabel(a)}</b></span>
+        <span class="acct-meta${cds.length ? ' acct-cd-on' : ''}" title="${cdTitle}">模型冷却 <b>${cdLabel}</b>${cds.length ? ' <button class="act acct-cd-clear" data-act="clear-cd" title="提前解除这些冷却（仅本地）">清除</button>' : ''}</span>
+        ${a.segments && a.credits ? `<span class="acct-meta">均额 <b>${fmt(Math.round(a.credits / a.segments))}</b> 分/段</span>` : ''}
+      </div>
+      <div class="acct-ops">
+        <button class="act" data-act="prefer">${a.preferred ? '恢复自动' : '用作来源'}</button>
+        <button class="act" data-act="toggle">${a.enabled ? '停用' : '启用'}</button>
+        <button class="act danger" data-act="del">移除</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// 新账号刚进池子时还没探过额度，隔几秒重拉一次，直到每张卡都探过。
+// 判断依据是后端给的 probed，不是额度数值——真 0 分也是「已经探完了」，
+// 用数值判断会为额度用完的账号无限轮询。
+async function settleCredits(maxTry = 10) {
+  for (let i = 0; i < maxTry; i++) {
+    let r;
+    try { r = await api('/api/accounts'); } catch (e) { return; }
+    const rows = r.accounts || [];
+    if (!rows.length || !rows.some((a) => !a.probed)) {
+      await loadAccounts();
+      return;
+    }
+    await new Promise((res) => setTimeout(res, 2000));
+  }
+  await loadAccounts();
+}
+
+async function addAccount(btn) {
+  const site = $('#sel-site').value;
+  const label = $('#sel-site').selectedOptions[0].textContent;
+  if (btn) { btn.disabled = true; btn.textContent = '正在打开…'; }
+  try {
+    const r = await api('/api/accounts/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ site }),
+    });
+    if (!r.ok) { toast(r.error || '打开失败', true); return; }
+    toast(`已打开「${label}」扫码窗口，扫完这里会自动刷新`);
+    let n = 0;
+    const before = state.acctCount || 0;
+    const timer = setInterval(async () => {
+      n++;
+      try {
+        const a = await api('/api/accounts');
+        if ((a.total || 0) > before) {
+          clearInterval(timer);
+          state.acctCount = a.total;
+          await loadAccounts();
+          await loadModels();
+          toast('新账号已加入池子');
+          settleCredits();
+        }
+      } catch (e) { }
+      if (n > 50) { clearInterval(timer); loadAccounts(); }
+    }, 3000);
+  } catch (e) {
+    toast('打开失败：' + e.message, true);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '添加账号'; }
+  }
+}
+
+$('#acct-list').addEventListener('click', async (ev) => {
+  const btn = ev.target.closest('button[data-act]');
+  if (!btn) return;
+  const card = btn.closest('.acct');
+  const id = card.dataset.id;
+  const name = card.dataset.name;
+  const act = btn.dataset.act;
+
+  if (act === 'prefer') {
+    // 以服务端返回的 preferred 为准，不从 DOM 类名反推：页面没刷新时反推会把同一个动作重复发一次。
+    const row = (state.acctRows || []).find((a) => a.id === id);
+    const on = !(row && row.preferred);
+    const who = (row && row.nickname) || name.replace(/\.info$/, '');
+    btn.disabled = true;
+    let r;
+    try {
+      r = await api('/api/accounts/prefer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: on ? id : '' }),
+      });
+    } catch (e) {
+      toast('设置失败：' + (e.message || e), true);
+      btn.disabled = false;
+      return;
+    }
+    if (!r.ok) { toast(r.error || '设置失败', true); btn.disabled = false; return; }
+    toast(on ? `${who} 之后的消耗都走这个账号` : '已恢复自动分配');
+    await loadAccounts();
+    return;
+  }
+
+  if (act === 'toggle') {
+    const on = card.classList.contains('off');   // 现在是停用，点了就是启用
+    btn.disabled = true;
+    const r = await api('/api/accounts/toggle', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, enabled: on }),
+    });
+    if (!r.ok) { toast(r.error || '操作失败', true); btn.disabled = false; return; }
+    toast(on ? '已启用' : '已停用');
+    await loadAccounts();
+    return;
+  }
+
+  if (act === 'clear-cd') {
+    // 冷却是本地倒计时，提前解除不会动上游；上游若仍在限流，下一次请求会重新记上。
+    // 这会连带重置账号熔断并写盘，属于运维动作，点之前先确认一下免得误触。
+    const row = (state.acctRows || []).find((a) => a.id === id);
+    const who = (row && row.nickname) || name.replace(/\.info$/, '');
+    const list = (row && row.modelCooldowns || []).map((c) => `${c.model}（${c.wait}后）`).join('、');
+    if (!confirm(`提前解除「${who}」的模型冷却？\n\n${list}\n\n这会重置该账号的冷却记录并写盘。` +
+                 `\n上游若仍在限流，下一次请求会立刻重新记上冷却。`)) return;
+    btn.disabled = true;
+    const r = await api('/api/accounts/clear-cooldowns', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id }),
+    });
+    if (!r.ok) { toast(r.error || '解除失败', true); btn.disabled = false; return; }
+    toast('已提前解除模型冷却；若上游仍在限流，下次请求会重新记上');
+    await loadAccounts();
+    return;
+  }
+
+  if (act === 'del') {
+    if (!confirm(`移除这个账号？\n\n${name}\n\n凭证文件会被删除，额度随之失效。`)) return;
+    btn.disabled = true;
+    const r = await api('/api/accounts/delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name }),
+    });
+    if (!r.ok) { toast(r.error || '删除失败', true); btn.disabled = false; return; }
+    toast('已移除');
+    await loadAccounts();
+  }
+});
+
+$('#btn-add-account').addEventListener('click', () => addAccount($('#btn-add-account')));
+
+$('#btn-refresh-credits').addEventListener('click', async (ev) => {
+  const btn = ev.currentTarget;
+  const label = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '刷新中…';
+  try {
+    const r = await api('/api/refresh', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    if (!r.ok) { toast(r.error || '刷新失败', true); return; }
+    // 三块状态一起重画：余额、猫猫、拥挤度在页面上是并排的，只刷一块会让人
+    // 以为按钮只干了一半活。loadModels 必须放在刷新之后——它读的是网关缓存，
+    // 现在里面装的正是刚问上游拿到的那一份。
+    await Promise.all([loadAccounts(), loadModels()]);
+    const total = (state.acctRows || []).reduce((s, a) => s + (a.credits || 0), 0);
+    const c = r.congestion || {};
+    const t = r.travel || {};
+    let tail = '';
+    if (c.ok && c.counts) {
+      const parts = ['idle', 'normal', 'busy', 'congested', 'unavailable']
+        .filter((k) => c.counts[k])
+        .map((k) => `${BUSY_NAME[k]} ${c.counts[k]}`);
+      tail += `；拥挤度 ${parts.join(' / ') || '全部未知'}`;
+    } else if (c.error) {
+      // 余额已经成功了，这里只是拥挤度没拉到 —— 说清楚是哪一半没成，别让人以为整次失败。
+      tail += `；拥挤度没更新（${c.error}）`;
+    }
+    if (t.error) {
+      tail += `；猫猫状态没更新（${t.error}）`;
+    } else if (t.refreshed) {
+      tail += `；猫猫 ${t.refreshed} 个号已核对`;
+    }
+    toast(`已刷新，合计 ${fmt(total)} 分${tail}`);
+  } catch (e) {
+    toast('刷新失败：' + (e.message || e), true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = label;
+  }
+});
+
+$('#btn-checkin').addEventListener('click', async (ev) => {
+  const btn = ev.currentTarget;
+  btn.disabled = true;
+  const label = btn.textContent;
+  btn.textContent = '领取中…';
+  try {
+    const r = await api('/api/checkin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    if (!r.ok && !r.results) { toast(r.error || '领取失败', true); return; }
+    const rows = r.results || [];
+    // 领取的结果按账号逐行说清楚：签到和猫猫派遣是两件事，只报总数看不出到底发生了什么。
+    const detail = rows.map((x) => {
+      const name = String(x.name || '').replace(/\.info$/, '');
+      const t = x.travel;
+      const extra = t ? `（猫猫派遣：${t.message || '已处理'}）` : '';
+      return `${name}：${x.verdict || x.state}　${x.message || ''}${extra}`;
+    }).join('\n');
+    const head = r.summary || '领取完成';
+    const tail = r.synced === false ? '\n余额没同步上，稍后点「刷新」再看' : '';
+    toast(`${head}\n${detail}${tail}`, (r.failed || 0) > 0);
+    console.log('[checkin]', rows);
+    await loadAccounts();
+    await loadStatus();
+  } catch (err) {
+    toast(`领取失败：${err.message || err}`, true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = label;
+  }
+});
+
+async function refreshAll() {
+  await loadStatus();
+  await Promise.all([loadUsage(), loadModels(), loadAccounts()]);
+  // 打开页面时若有账号还没探过额度，补几次刷新；真 0 分不该触发重试。
+  if ((state.acctRows || []).some((a) => !a.probed)) settleCredits(6);
+}
+
+refreshAll();
+setInterval(loadStatus, 20000);
+window.addEventListener('beforeunload', (e) => {
+  if (state.dirty) { e.preventDefault(); e.returnValue = ''; }
+});
+</script>
+</body>
+</html>

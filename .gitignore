@@ -1,0 +1,77 @@
+# ============================================================
+#  dsh-gateway  .gitignore
+#  原则：凡是「本机跑出来的数据」一律不进仓库，只留「从零能重建的东西」
+# ============================================================
+
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+ENV/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ============================================================
+#  账号与密钥：这是最不能进仓库的一块
+# ============================================================
+
+# 凭证目录。每个 *.info 就是一个登录账号：
+# uid + access_token + refresh_token + 过期时间，拿到就等于拿到号。
+auth/
+auth2/
+*.info
+*.info.lock
+*.token
+*.key
+secrets.*
+
+# 运行期数据库
+#   control.sqlite3  —— 账号池状态、调度黏绑、管理设置
+#   logs.sqlite3     —— 每一次请求的完整报文（含你的 prompt 和模型回答）
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.db
+
+# 配置里有 CODEBUDDY2API_KEY（同时是管理密码与推理密钥）
+.env
+.env.*
+!.env.example
+
+# 本机临时物：curl 抓下来的后台会话 cookie
+_ck.txt
+*cookie*.txt
+
+# ---------- 日志（含 prompt / 响应原文）----------
+*.log
+converter.log*
+
+# ---------- 上游自带的运行期目录 ----------
+codebuddy2api/codebuddy2api-preview-*/
+codebuddy2api/.update/
+/.update/
+# 单元测试会在这里建临时工作目录（每个里面一份 admin-sessions.json）
+codebuddy2api/tmp*/
+
+# ---------- 本机实验脚手架，不随仓库发布 ----------
+# 里面是本项目排查时用的探针脚本，含本机抓包产物与密钥片段。
+_tools/
+.cua-probe/
+
+# ---------- 系统 / 编辑器 ----------
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+*.bak
+*.bak-*
+*.orig

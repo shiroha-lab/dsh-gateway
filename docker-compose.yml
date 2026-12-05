@@ -1,0 +1,23 @@
+# Docker 路线（装了 Docker Desktop 再用；没装就用 start.ps1）
+#
+# 用法：
+#   1. 把本文件和 .env 一起放到 codebuddy2api 仓库根目录
+#   2. docker compose pull
+#   3. docker compose up -d --no-build
+#   4. 打开 http://127.0.0.1:8787/dashboard
+#
+# 这是按官方 docker-compose 简化的版本，只保留自用必需项。
+
+services:
+  codebuddy2api:
+    image: ghcr.io/maiphucgiang/codebuddy2api:latest
+    container_name: codebuddy2api
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      CODEBUDDY_AUTH_DIR: /data/auth
+    ports:
+      - "127.0.0.1:8787:8787"
+    volumes:
+      - ./auth:/data/auth
