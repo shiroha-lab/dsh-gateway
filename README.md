@@ -294,7 +294,7 @@ curl http://127.0.0.1:8787/health
 已经单独签发了一把给 dsh 用的密钥（不是管理员密钥，带 60 RPM 限流）：
 
 ```
-cb-ed2ab83ae374db199a2596dfd77a6323
+YOUR_DSH_GATEWAY_API_KEY
 ```
 
 dsh 里：**Settings → Models → Add model provider → 卡片切到 Custom model API**
@@ -304,7 +304,7 @@ dsh 里：**Settings → Models → Add model provider → 卡片切到 Custom m
 | Provider ID | `wb`（小写，建完不可改） |
 | Base URL | `http://127.0.0.1:8787/v1` |
 | API protocol | `OpenAI Chat Completions` |
-| API key | `cb-ed2ab83ae374db199a2596dfd77a6323` |
+| API key | `YOUR_DSH_GATEWAY_API_KEY` |
 | Model ID | 见下面推荐，可加多个 |
 
 推荐先加这三个（都实测能出话）：
@@ -320,7 +320,7 @@ dsh 里：**Settings → Models → Add model provider → 卡片切到 Custom m
 所以现在 `/v1/models` 只剩 **28 个纯聊天模型**，在 dsh 里全部勾上也不会有点了就报错的项——全选即全对。
 
 ```powershell
-curl http://127.0.0.1:8787/v1/models -H "Authorization: Bearer cb-ed2ab83ae374db199a2596dfd77a6323"
+curl http://127.0.0.1:8787/v1/models -H "Authorization: Bearer YOUR_DSH_GATEWAY_API_KEY"
 ```
 
 哪天要用图片或向量，去面板「模型路由」把对应模型重新启用即可，随时可逆。
@@ -335,7 +335,7 @@ curl http://127.0.0.1:8787/v1/models -H "Authorization: Bearer cb-ed2ab83ae374db
 
 ```powershell
 curl http://127.0.0.1:8787/v1/chat/completions `
-  -H "Authorization: Bearer cb-ed2ab83ae374db199a2596dfd77a6323" `
+  -H "Authorization: Bearer YOUR_DSH_GATEWAY_API_KEY" `
   -H "Content-Type: application/json; charset=utf-8" `
   --data-raw '{\"model\":\"deepseek-v4.1-flash\",\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}],\"stream\":false}'
 ```
@@ -879,7 +879,7 @@ records:
   deepseek-account-platform/device:    {kind: grant}
   deepseek-account-platform/default:   {kind: grant}
 refs:
-  WB_API_KEY: cb-ed2ab83ae374db199a2596dfd77a6323   # ← 这是个账号 id，不是代理密钥
+  WB_API_KEY: YOUR_DSH_GATEWAY_API_KEY   # ← 这是个账号 id，不是代理密钥
 ```
 
 dsh 解析密钥的顺序（`dsh-llm-pi-ai/lib/index.js` 的 `authContextFrom`）：
@@ -940,7 +940,7 @@ resolve(ref) {
 
 | `Authorization: Bearer` | 结果 |
 |---|---|
-| `cb-ed2ab83ae374db199a2596dfd77a6323`（原文件里的值） | **401** |
+| `YOUR_DSH_GATEWAY_API_KEY`（原文件里的值） | **401** |
 | `llm-pi-ai/wb`（试图当指针用） | **401** |
 | `sk-wb-...`（真 key） | **200** |
 
